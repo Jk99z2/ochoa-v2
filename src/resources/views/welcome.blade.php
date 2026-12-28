@@ -210,6 +210,7 @@
         </div>
         <textarea name="mensaje" placeholder="Que tipo de propiedad buscas?" rows="4"></textarea>
         @error("nombre")<p class="lead-error">{{ $message }}</p>@enderror
+        @include("partials.turnstile")
         <button type="submit" class="hs-submit">Enviar mensaje</button>
       </form>
     </div>
