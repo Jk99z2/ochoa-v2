@@ -192,6 +192,7 @@
           <input type="tel" name="telefono" placeholder="Tu teléfono">
           <textarea name="mensaje" placeholder="Mensaje" rows="3">Me interesa esta propiedad: {{ $propiedad->titulo }}</textarea>
           @error("nombre")<p class="lead-error">{{ $message }}</p>@enderror
+          @include("partials.turnstile")
           <button type="submit" class="agent-cta">Enviar mensaje</button>
         </form>
       </div>

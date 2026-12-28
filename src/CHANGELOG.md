@@ -7,6 +7,12 @@ Las versiones anteriores a la 0.8.0 se reconstruyeron a partir del historial de 
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-28
+
+### Agregado
+- Protección anti-spam con **Cloudflare Turnstile** en los formularios de contacto (página principal y ficha de propiedad). La mayoría de los visitantes no verá nada; si Cloudflare tiene dudas, aparece una casilla "No soy un robot". Detiene leads falsos como "Test" o "Telegram Darymarket".
+- Se activa al poner `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY` en el `.env` del servidor. Sin esas claves el formulario funciona como antes. Si Cloudflare no responde, el mensaje se guarda igual para no perder un cliente real.
+
 ## [0.16.4] - 2026-11-18
 
 ### Corregido

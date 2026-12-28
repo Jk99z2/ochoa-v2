@@ -9,6 +9,7 @@ use App\Models\Municipio;
 use App\Models\Propiedad;
 use App\Models\Tipo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -84,6 +85,50 @@ class LeadControllerTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('success');
         $this->assertDatabaseCount('leads', 0);
+    }
+
+    public function test_turnstile_rejection_shows_an_error_and_saves_nothing(): void
+    {
+        config(['services.turnstile.secret_key' => 'secret']);
+        Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => false])]);
+
+        $response = $this->post(route('leads.store'), ['nombre' => 'Test', 'cf-turnstile-response' => 'bad']);
+
+        $response->assertSessionHasErrors('turnstile');
+        $this->assertDatabaseCount('leads', 0);
+    }
+
+    public function test_turnstile_pass_saves_the_lead(): void
+    {
+        config(['services.turnstile.secret_key' => 'secret']);
+        Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => true])]);
+
+        $this->post(route('leads.store'), ['nombre' => 'Juan Perez', 'cf-turnstile-response' => 'ok'])
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('leads', ['nombre' => 'Juan Perez']);
+        Http::assertSent(fn ($request) => $request['secret'] === 'secret' && $request['response'] === 'ok');
+    }
+
+    public function test_lead_is_kept_when_cloudflare_is_unreachable(): void
+    {
+        config(['services.turnstile.secret_key' => 'secret']);
+        Http::fake(['challenges.cloudflare.com/*' => Http::response('', 500)]);
+
+        $this->post(route('leads.store'), ['nombre' => 'Juan Perez', 'cf-turnstile-response' => 'ok']);
+
+        $this->assertDatabaseHas('leads', ['nombre' => 'Juan Perez']);
+    }
+
+    public function test_forms_show_the_turnstile_widget_only_when_configured(): void
+    {
+        $this->get('/')->assertDontSee('cf-turnstile', false);
+
+        config(['services.turnstile.site_key' => 'site-key']);
+
+        $this->get('/')
+            ->assertSee('<div class="cf-turnstile" data-sitekey="site-key"', false)
+            ->assertSee('challenges.cloudflare.com/turnstile/v0/api.js', false);
     }
 
     public function test_missing_nombre_fails_validation(): void
